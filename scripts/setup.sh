@@ -87,11 +87,16 @@ create_github_repo() {
   local default_name
   default_name="$(basename "${REPO_ROOT}")"
 
-  echo ""
-  read -rp "GitHub repo name [${default_name}]: " REPO_NAME
-  REPO_NAME="${REPO_NAME:-${default_name}}"
-
-  read -rp "Repository description (optional): " REPO_DESC
+  if [ -n "${SETUP_REPO_NAME:-}" ]; then
+    REPO_NAME="${SETUP_REPO_NAME}"
+    REPO_DESC="${SETUP_REPO_DESC:-}"
+    echo "→ Using SETUP_REPO_NAME=${REPO_NAME}"
+  else
+    echo ""
+    read -rp "GitHub repo name [${default_name}]: " REPO_NAME
+    REPO_NAME="${REPO_NAME:-${default_name}}"
+    read -rp "Repository description (optional): " REPO_DESC
+  fi
 
   echo "→ Creating GitHub repo '${REPO_NAME}'..."
   gh repo create "${REPO_NAME}" \
@@ -119,10 +124,14 @@ check_working_tree() {
     echo ""
     echo "setup.sh will commit changes to CNAME and template.config.json."
     echo "A dirty tree risks bundling unintended changes."
-    read -rp "Continue anyway? [y/N]: " CONFIRM
-    if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
-      echo "Aborted."
-      exit 1
+    if [ "${SETUP_YES:-}" = "1" ]; then
+      echo "→ SETUP_YES=1 set, continuing automatically."
+    else
+      read -rp "Continue anyway? [y/N]: " CONFIRM
+      if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
+        echo "Aborted."
+        exit 1
+      fi
     fi
   else
     echo "→ Working tree is clean."

@@ -15,38 +15,95 @@ A minimal, reusable repository template for publishing subdomains to GitHub Page
 
 ---
 
-## Getting the Template Files
+## Quickstart (humans)
 
-**Via GitHub UI:** click **"Use this template"** → **"Create a new repository"**, then clone your new repo.
+**1. Create a repo from this template:**
 
-**Via CLI:**
+Via GitHub UI: click **"Use this template"** → **"Create a new repository"**, then clone your new repo.
+
+Via CLI:
 ```bash
-gh repo create my-new-site --template <owner>/ghpages-subdomain-template --public --clone
+gh repo create my-new-site --template jrmarquard/ghpages-subdomain-template --public --clone
 cd my-new-site
 ```
 
-**Manually (for agents or advanced use):** copy the template files into any directory. `setup.sh` will initialize git and create the GitHub repo for you.
+**2. Edit two values in `template.config.json`:**
 
----
+```json
+{
+  "subdomain": "blog.example.com",
+  "build_output_dir": "dist"
+}
+```
 
-## Setup
+Update `CNAME` to match `subdomain` exactly.
 
-Navigate to your project directory and run:
+**3. Run setup:**
 
 ```bash
 bash scripts/setup.sh
 ```
 
-The script will:
-- Initialize a git repo if one does not exist
-- Create and push a GitHub repo if one does not exist (prompts for name, defaults to current directory name)
-- Configure the subdomain and GitHub owner
-- Enable GitHub Pages and set the custom domain
-- Print the exact DNS records to add at your registrar
+The script will initialize git (if needed), create the GitHub repo (if needed), enable Pages, and print the DNS records to add.
 
-The only things left after running it:
-1. Add the DNS records at your registrar/DNS provider
-2. Implement `scripts/build.sh`
+**4. Implement `scripts/build.sh`** — see [Build Contract](#build-contract).
+
+**5. Add the DNS records** printed by setup at your registrar.
+
+---
+
+## Using This Template with an AI Agent
+
+Agents should follow these steps in order. Pre-populating config files before running `setup.sh` avoids all interactive prompts.
+
+### Step 1 — Get the template files
+
+```bash
+gh repo create my-new-site --template jrmarquard/ghpages-subdomain-template --public --clone
+cd my-new-site
+```
+
+### Step 2 — Set config values
+
+Edit `template.config.json`:
+- Set `subdomain` to the target subdomain (e.g. `blog.example.com`)
+- Set `build_output_dir` to the build tool's output directory (`dist`, `out`, `public`, `_site`, etc.)
+
+Update `CNAME` to contain exactly the same subdomain value, with a trailing newline.
+
+Do **not** set `github_owner` — `setup.sh` sets it automatically from the git remote.
+
+### Step 3 — Implement `scripts/build.sh`
+
+Replace the placeholder body with the actual build commands. Output must go to the directory specified by `build_output_dir`. See [Build Contract](#build-contract).
+
+### Step 4 — Run setup
+
+Since the repo was created via `--template`, the GitHub remote already exists and config files are pre-populated — `setup.sh` will run without any interactive prompts:
+
+```bash
+SETUP_YES=1 bash scripts/setup.sh
+```
+
+`SETUP_YES=1` auto-confirms the dirty-tree warning (expected because you just edited files). If the subdomain is still the placeholder value `subdomain.yourdomain.com`, the script will still prompt — ensure Step 2 is done first.
+
+If creating the GitHub repo from scratch (no existing remote), also pass:
+
+```bash
+SETUP_REPO_NAME=my-new-site SETUP_REPO_DESC="optional description" SETUP_YES=1 bash scripts/setup.sh
+```
+
+### Step 5 — Push and deploy
+
+```bash
+git add -A && git commit -m "initial site" && git push
+```
+
+This triggers the deploy workflow. It will fail until `scripts/build.sh` is implemented — if Step 3 is done, the first push will deploy.
+
+### Minimum prompt for an agent
+
+> Use the template at `jrmarquard/ghpages-subdomain-template`. Set subdomain to `{subdomain}` and `build_output_dir` to `{dir}`. Implement `scripts/build.sh` to build using `{tooling}`. Run `SETUP_YES=1 bash scripts/setup.sh` to configure Pages. Do not modify any workflow files.
 
 ---
 
@@ -63,17 +120,25 @@ The deploy workflow always runs `bash scripts/build.sh`. That file is the only t
 
 ---
 
-## Configuration
-
-Only these values need updating when adapting the template:
+## Configuration Reference
 
 | File | Field | What to set |
 |---|---|---|
 | `template.config.json` | `subdomain` | Your actual subdomain (e.g. `blog.example.com`) |
-| `template.config.json` | `build_output_dir` | Your build tool's output directory (`dist`, `out`, `public`, `_site`, etc.) |
+| `template.config.json` | `build_output_dir` | Your build tool's output directory |
 | `CNAME` | _(whole file)_ | Your actual subdomain — must match `template.config.json` exactly |
 
-`github_owner` is set automatically by `setup.sh` from the git remote — do not set it manually.
+`github_owner` is set automatically by `setup.sh` — do not set it manually.
+
+---
+
+## Environment Variables for `setup.sh`
+
+| Variable | Effect |
+|---|---|
+| `SETUP_YES=1` | Auto-confirms the dirty working tree warning |
+| `SETUP_REPO_NAME=<name>` | Skips the repo name prompt (used when no remote exists yet) |
+| `SETUP_REPO_DESC=<desc>` | Skips the repo description prompt (used with `SETUP_REPO_NAME`) |
 
 ---
 
@@ -98,16 +163,6 @@ Also runs automatically every Monday at 09:00 UTC. Each check prints a specific 
 |---|---|
 | `main` | Source code — push here to trigger deploys |
 | `gh-pages` | Auto-managed by the deploy workflow — never commit here manually |
-
----
-
-## Using This Template with an AI Agent
-
-Minimum instructions to give an agent:
-
-> Use the ghpages-subdomain-template as the base. Set subdomain to `{subdomain}`. Set `build_output_dir` to `{dir}`. Implement `scripts/build.sh` to build the site using `{tooling}`. Run `bash scripts/setup.sh` to initialize git, create the GitHub repo, and configure Pages.
-
-The agent does not need to touch any workflow files, DNS validation logic, or deployment configuration.
 
 ---
 

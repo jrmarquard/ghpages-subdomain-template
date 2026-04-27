@@ -26,12 +26,12 @@ if ! gh auth status &>/dev/null; then
 fi
 
 REMOTE_URL=$(git remote get-url origin)
-if [[ "$REMOTE_URL" =~ ^git@github\.com:([^/]+)/([^/]+)(\.git)?$ ]]; then
+if [[ "$REMOTE_URL" =~ ^git@github\.com:([^/]+)/([^/]+)$ ]]; then
   OWNER="${BASH_REMATCH[1]}"
-  REPO="${BASH_REMATCH[2]}"
-elif [[ "$REMOTE_URL" =~ ^https://github\.com/([^/]+)/([^/]+)(\.git)?$ ]]; then
+  REPO="${BASH_REMATCH[2]%.git}"
+elif [[ "$REMOTE_URL" =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
   OWNER="${BASH_REMATCH[1]}"
-  REPO="${BASH_REMATCH[2]}"
+  REPO="${BASH_REMATCH[2]%.git}"
 else
   echo "ERROR: Could not parse GitHub owner/repo from remote: ${REMOTE_URL}"
   exit 1

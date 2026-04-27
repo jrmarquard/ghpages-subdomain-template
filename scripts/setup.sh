@@ -164,16 +164,17 @@ reconcile_config() {
 
   # Parse owner from remote URL
   remote_url=$(git remote get-url origin)
-  if [[ "$remote_url" =~ ^git@github\.com:([^/]+)/([^/]+)(\.git)?$ ]]; then
+  if [[ "$remote_url" =~ ^git@github\.com:([^/]+)/([^/]+)$ ]]; then
     owner="${BASH_REMATCH[1]}"
-  elif [[ "$remote_url" =~ ^https://github\.com/([^/]+)/([^/]+)(\.git)?$ ]]; then
+    REPO_SLUG="${BASH_REMATCH[2]%.git}"
+  elif [[ "$remote_url" =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
     owner="${BASH_REMATCH[1]}"
+    REPO_SLUG="${BASH_REMATCH[2]%.git}"
   else
     echo "ERROR: Could not parse GitHub owner from remote URL: ${remote_url}"
     exit 1
   fi
 
-  REPO_SLUG=$(basename "${remote_url}" .git)
   GITHUB_OWNER="$owner"
 
   # Write github_owner into config

@@ -1,0 +1,9 @@
+{
+  "subdomain": "subdomain.yourdomain.com",
+  "github_owner": "",
+  "build_output_dir": "dist",
+  "branch": {
+    "source": "main",
+    "pages": "gh-pages"
+  }
+}

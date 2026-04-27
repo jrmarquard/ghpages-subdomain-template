@@ -1,0 +1,8 @@
+dist/
+out/
+public/
+_site/
+.cache/
+node_modules/
+.env
+.env.*

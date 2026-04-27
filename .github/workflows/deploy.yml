@@ -1,0 +1,38 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Read config
+        id: config
+        run: |
+          set -euo pipefail
+          BUILD_OUTPUT_DIR=$(jq -r '.build_output_dir' template.config.json)
+          CNAME=$(cat CNAME)
+          echo "build_output_dir=${BUILD_OUTPUT_DIR}" >> "$GITHUB_OUTPUT"
+          echo "cname=${CNAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          bash scripts/build.sh
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e # v4.0.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ${{ steps.config.outputs.build_output_dir }}
+          cname: ${{ steps.config.outputs.cname }}
+          keep_files: false

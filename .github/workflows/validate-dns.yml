@@ -1,0 +1,68 @@
+name: Validate DNS
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Validate DNS records
+        run: |
+          set -euo pipefail
+
+          SUBDOMAIN=$(cat CNAME)
+          GITHUB_OWNER=$(jq -r '.github_owner' template.config.json)
+          DOMAIN="${SUBDOMAIN#*.}"
+
+          PASS=true
+
+          # CNAME check
+          CNAME_RESULT=$(dig +short CNAME "$SUBDOMAIN")
+          EXPECTED_CNAME="${GITHUB_OWNER}.github.io."
+          if [ "$CNAME_RESULT" = "$EXPECTED_CNAME" ]; then
+            echo "✅ CNAME: ${SUBDOMAIN} → ${CNAME_RESULT}"
+          else
+            echo "❌ CNAME check failed"
+            echo "   Got:      ${CNAME_RESULT:-<empty>}"
+            echo "   Expected: ${EXPECTED_CNAME}"
+            echo "   Fix: Add CNAME record: ${SUBDOMAIN} → ${GITHUB_OWNER}.github.io"
+            PASS=false
+          fi
+
+          # TXT verification check
+          TXT_RESULT=$(dig +short TXT "_github-pages-challenge-${GITHUB_OWNER}.${DOMAIN}")
+          if [ -n "$TXT_RESULT" ]; then
+            echo "✅ TXT verification record found for _github-pages-challenge-${GITHUB_OWNER}.${DOMAIN}"
+          else
+            echo "❌ TXT verification check failed"
+            echo "   Fix: Add TXT record from GitHub → Settings → Pages → Add a domain"
+            PASS=false
+          fi
+
+          # HTTP reachability check
+          if curl -sSf "https://${SUBDOMAIN}" -o /dev/null; then
+            echo "✅ HTTPS reachable: https://${SUBDOMAIN}"
+          else
+            echo "❌ HTTPS reachability check failed"
+            echo "   Fix: Check Pages is enabled and DNS has propagated; HTTPS cert can take up to 24h"
+            PASS=false
+          fi
+
+          echo ""
+          echo "─────────────────────────────────────────────"
+          if [ "$PASS" = true ]; then
+            echo "  All DNS checks passed."
+          else
+            echo "  One or more DNS checks failed. See above for remediation."
+          fi
+          echo "─────────────────────────────────────────────"
+
+          if [ "$PASS" != true ]; then
+            exit 1
+          fi

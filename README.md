@@ -103,7 +103,7 @@ This triggers the deploy workflow. It will fail until `scripts/build.sh` is impl
 
 ### Minimum prompt for an agent
 
-> Use the template at `jrmarquard/ghpages-subdomain-template`. Set subdomain to `{subdomain}` and `build_output_dir` to `{dir}`. Implement `scripts/build.sh` to build using `{tooling}`. Run `SETUP_YES=1 bash scripts/setup.sh` to configure Pages. Do not modify any workflow files.
+> Follow the agent instructions at `https://github.com/jrmarquard/ghpages-subdomain-template#using-this-template-with-an-ai-agent`. Subdomain: `{subdomain}`. Build output dir: `{dir}`. Build command: `{tooling}`.
 
 ---
 
